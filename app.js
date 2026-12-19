@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   var L = window.SpendlyLogic;
-  var VERSION = '1.0.0';
+  var VERSION = '1.0.1';
   var LS = { conf: 'sp.conf', state: 'sp.state', outbox: 'sp.outbox', meta: 'sp.meta' };
   var MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   var DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
@@ -189,11 +189,23 @@
     root.appendChild(ac);
   }
 
+  function applySetupLink(text) {
+    var m = /#setup=([^|\s]+)\|(\S+)/.exec(text || '');
+    if (!m) return false;
+    conf = { url: decodeURIComponent(m[1]), token: decodeURIComponent(m[2]) };
+    lsSet(LS.conf, conf); return true;
+  }
   function setupCard() {
     var c = el('div', 'card');
     c.appendChild(el('h2', null, 'Welcome'));
-    c.appendChild(el('p', null, 'Spendly needs its link and key before it can show anything. Open Settings to add them.'));
-    var b = el('button', 'btn block', 'Open Settings'); b.onclick = function () { go('settings'); }; c.appendChild(b);
+    c.appendChild(el('p', null, 'Paste the setup link you were sent, then tap Connect.'));
+    var i = el('input', 'in'); i.placeholder = 'Setup link'; i.setAttribute('autocapitalize', 'off'); c.appendChild(i);
+    var b = el('button', 'btn block', 'Connect');
+    b.onclick = function () {
+      if (!applySetupLink(i.value)) { toast('That isn’t a setup link'); return; }
+      sync().then(function () { if (!meta.lastError) toast('Connected'); });
+    };
+    c.appendChild(b);
     return c;
   }
 
@@ -358,7 +370,7 @@
     var u = field(cn, 'Link', conf.url, 'url', function () {}, { placeholder: 'https://script.google.com/macros/s/…/exec' });
     var k = field(cn, 'Key', conf.token, 'text', function () {}, { autocapitalize: 'off', autocomplete: 'off' });
     var save = el('button', 'btn block', 'Save & sync');
-    save.onclick = function () { conf = { url: u.value.trim(), token: k.value.trim() }; lsSet(LS.conf, conf); sync().then(function () { if (!meta.lastError) toast('Connected'); }); };
+    save.onclick = function () { if (applySetupLink(u.value)) { sync(); render(); return; } conf = { url: u.value.trim(), token: k.value.trim() }; lsSet(LS.conf, conf); sync().then(function () { if (!meta.lastError) toast('Connected'); }); };
     cn.appendChild(save);
     var info = meta.lastError ? 'Last problem: ' + meta.lastError : (meta.lastSync ? 'Last synced ' + new Date(meta.lastSync).toLocaleString() : 'Not synced yet');
     cn.appendChild(el('div', 'small muted', info)).style.marginTop = '8px';

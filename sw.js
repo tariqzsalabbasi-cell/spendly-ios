@@ -1,6 +1,6 @@
 /* Spendly service worker: keeps the app shell available offline.
    Calls to Google (script.google.com) always go straight to the network. */
-const CACHE = 'spendly-ios-v1.0.0';
+const CACHE = 'spendly-ios-v1.0.1';
 const SHELL = ['./', 'index.html', 'styles.css', 'logic.js', 'app.js', 'manifest.webmanifest',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting())); });
