@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   var L = window.SpendlyLogic;
-  var VERSION = '1.0.1';
+  var VERSION = '1.1.0';
   var LS = { conf: 'sp.conf', state: 'sp.state', outbox: 'sp.outbox', meta: 'sp.meta' };
   var MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   var DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
@@ -211,7 +211,7 @@
 
   function txRow(t, s) {
     var acc = s.accounts.ofTx[t.id];
-    var spending = L.countsAsSpending(t, acc);
+    var spending = L.countsAsSpending(t, acc) && !(s.cardPaying && s.cardPaying[t.id] && t.spending !== true);
     var r = el('div', 'row tap' + (t.dir === 'out' && !spending ? ' dim' : ''));
     var d = el('span', 'dotc'); d.style.background = catColor(acc && acc.category); r.appendChild(d);
     var salary = L.isSalary(t, acc, s.settings);

@@ -33,9 +33,7 @@ Shortcuts › Automation › **+** › **Message**
 
 Repeat for NBK and ila (or add all senders in one automation if iOS allows).
 
-## Tests
+
 
 ```
-node tests/parse.test.js
-node tests/logic.test.js
 ```

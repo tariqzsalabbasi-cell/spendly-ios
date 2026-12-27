@@ -78,13 +78,29 @@
   function countsAsSpending(t, acc) {
     if (acc && (acc.category === 'Savings' || acc.category === 'Ignore')) return false;
     if (t.spending === true || t.spending === false) return t.spending;
-    return t.dir === 'out' && (t.kind === 'purchase' || t.kind === 'debit');
+    return t.dir === 'out' && (t.kind === 'purchase' || t.kind === 'debit' || t.kind === 'bill');
   }
 
   function isSalary(t, acc, settings) {
     var s = settings.salary;
     return t.dir === 'in' && acc && acc.id === s.account && s.amount > 0 && t.amount >= s.amount * 0.9;
   }
+
+  // A bill payment that pays off a credit card (same amount, within a day) isn't new spending:
+  // the card purchases were already counted.
+  function cardPaymentBills(txs) {
+    var out = {};
+    txs.forEach(function (b) {
+      if (b.kind !== 'bill') return;
+      var hit = txs.some(function (p) {
+        return p.kind === 'card_payment' && Math.abs(p.amount - b.amount) < 0.0005 &&
+          Math.abs(daysApart(p.date, b.date)) <= 1;
+      });
+      if (hit) out[b.id] = true;
+    });
+    return out;
+  }
+  function daysApart(a, b) { return Math.round((parseIso(a) - parseIso(b)) / 864e5); }
 
   /* ---------- the current salary-to-salary cycle ---------- */
   function cycleFor(todayIso, settings, txs, accs) {
@@ -132,12 +148,17 @@
     var spent = 0, byCat = {};
     BUDGET_CATS.forEach(function (c) { byCat[c] = 0; });
     var salary = null;
+    var cardPaying = cardPaymentBills(txs);
     inCycle.forEach(function (t) {
       var a = accs.ofTx[t.id];
-      if (countsAsSpending(t, a)) {
+      var c = a ? a.category : 'Personal';
+      if (countsAsSpending(t, a) && !(cardPaying[t.id] && t.spending !== true)) {
         spent += t.amount;
-        var c = a ? a.category : 'Personal';
         byCat[c] = (byCat[c] || 0) + t.amount;
+      }
+      if (t.kind === 'refund' && t.spending !== false && !(a && (a.category === 'Savings' || a.category === 'Ignore'))) {
+        spent -= t.amount;
+        byCat[c] = (byCat[c] || 0) - t.amount;
       }
       if (isSalary(t, a, settings)) salary = (salary || 0) + t.amount;
     });
@@ -177,14 +198,15 @@
       billsPaid: r3(billsPaid),
       savingsAccounts: hasSavings ? r3(savingsTotal) : null,
       checklist: checklist,
-      cycleTransactions: inCycle
+      cycleTransactions: inCycle,
+      cardPaying: cardPaying
     };
   }
 
   var api = {
     CATEGORIES: CATEGORIES, BUDGET_CATS: BUDGET_CATS, payday: payday, summary: summary,
     withDefaults: withDefaults, resolveAccounts: resolveAccounts, countsAsSpending: countsAsSpending,
-    isSalary: isSalary, txKey: txKey, iso: iso, parseIso: parseIso, addDays: addDays
+    isSalary: isSalary, txKey: txKey, cardPaymentBills: cardPaymentBills, iso: iso, parseIso: parseIso, addDays: addDays
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.SpendlyLogic = api;
