@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   var L = window.SpendlyLogic;
-  var VERSION = '1.1.0';
+  var VERSION = '1.1.1';
   var LS = { conf: 'sp.conf', state: 'sp.state', outbox: 'sp.outbox', meta: 'sp.meta' };
   var MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   var DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
